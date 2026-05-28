@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecureVault 🔐</title>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>" />
+</head>
+<body>
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="screen active">
+    <div class="login-card">
+      <div class="login-logo">🔐</div>
+      <h1>SecureVault</h1>
+      <p class="login-subtitle">Tu bóveda privada compartida</p>
+      <form id="login-form">
+        <div class="input-group">
+          <label for="password-input">Contraseña</label>
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="password-input"
+              placeholder="Ingresa la contraseña..."
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" class="toggle-pw" onclick="togglePassword('password-input', this)">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="login-btn">
+          <span>Entrar</span>
+        </button>
+        <p id="login-error" class="error-msg hidden">Contraseña incorrecta</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app-screen" class="screen">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span class="logo">🔐</span>
+        <span class="logo-text">SecureVault</span>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-tab="notes" onclick="switchTab('notes', this)">
+          <span class="nav-icon">📝</span>
+          <span>Notas</span>
+        </button>
+        <button class="nav-item" data-tab="passwords" onclick="switchTab('passwords', this)">
+          <span class="nav-icon">🔑</span>
+          <span>Contraseñas</span>
+        </button>
+        <button class="nav-item" data-tab="files" onclick="switchTab('files', this)">
+          <span class="nav-icon">📁</span>
+          <span>Archivos</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="btn btn-ghost btn-sm" onclick="logout()">
+          🚪 Salir
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+
+      <!-- Header -->
+      <header class="top-bar">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <h2 id="page-title">Notas</h2>
+        <div class="top-bar-actions">
+          <button class="btn btn-primary" id="add-btn" onclick="openAddModal()">
+            + Nuevo
+          </button>
+        </div>
+      </header>
+
+      <!-- Search bar -->
+      <div class="search-bar">
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Buscar..."
+          oninput="handleSearch(this.value)"
+        />
+        <span class="search-icon">🔍</span>
+      </div>
+
+      <!-- Content area -->
+      <div class="content-area">
+
+        <!-- Notes tab -->
+        <div id="tab-notes" class="tab-content active">
+          <div id="notes-list" class="entries-grid"></div>
+          <div id="notes-empty" class="empty-state hidden">
+            <div class="empty-icon">📝</div>
+            <p>No hay notas todavía</p>
+            <button class="btn btn-primary" onclick="openAddModal()">Crear primera nota</button>
+          </div>
+        </div>
+
+        <!-- Passwords tab -->
+        <div id="tab-passwords" class="tab-content">
+          <div id="passwords-list" class="entries-grid"></div>
+          <div id="passwords-empty" class="empty-state hidden">
+            <div class="empty-icon">🔑</div>
+            <p>No hay contraseñas guardadas</p>
+            <button class="btn btn-primary" onclick="openAddModal()">Guardar primera contraseña</button>
+          </div>
+        </div>
+
+        <!-- Files tab -->
+        <div id="tab-files" class="tab-content">
+          <div class="upload-zone" id="upload-zone"
+            ondragover="handleDragOver(event)"
+            ondragleave="handleDragLeave(event)"
+            ondrop="handleDrop(event)"
+            onclick="document.getElementById('file-input').click()"
+          >
+            <div class="upload-icon">☁️</div>
+            <p>Arrastra archivos aquí o haz clic para subir</p>
+            <p class="upload-hint">Máximo 50MB por archivo</p>
+            <input type="file" id="file-input" multiple hidden onchange="handleFileSelect(this.files)" />
+          </div>
+          <div id="files-list" class="files-grid"></div>
+          <div id="files-empty" class="empty-state hidden">
+            <div class="empty-icon">📁</div>
+            <p>No hay archivos subidos</p>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: Add/Edit Entry -->
+  <div id="entry-modal" class="modal-overlay hidden" onclick="closeModalOnOverlay(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Nueva Nota</h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="entry-form">
+          <input type="hidden" id="entry-id" />
+          <div class="form-group">
+            <label for="entry-title">Título *</label>
+            <input type="text" id="entry-title" placeholder="Título..." required maxlength="200" />
+          </div>
+          <div class="form-group" id="entry-type-group">
+            <label for="entry-type">Tipo</label>
+            <select id="entry-type">
+              <option value="note">📝 Nota</option>
+              <option value="password">🔑 Contraseña</option>
+              <option value="info">ℹ️ Información</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="entry-content">Contenido *</label>
+            <textarea id="entry-content" placeholder="Escribe aquí..." rows="6" required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="entry-tags">Etiquetas (separadas por coma)</label>
+            <input type="text" id="entry-tags" placeholder="trabajo, personal, importante..." />
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="save-btn">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: View Entry -->
+  <div id="view-modal" class="modal-overlay hidden" onclick="closeModalOnOverlay(event)">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="view-title"></h3>
+        <div class="modal-header-actions">
+          <button class="btn btn-ghost btn-sm" id="view-edit-btn" onclick="editCurrentEntry()">✏️ Editar</button>
+          <button class="modal-close" onclick="closeViewModal()">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="view-meta" class="view-meta"></div>
+        <div id="view-content" class="view-content"></div>
+        <div id="view-tags" class="view-tags"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Loading overlay -->
+  <div id="loading" class="loading-overlay hidden">
+    <div class="spinner"></div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

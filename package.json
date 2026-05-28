@@ -1,0 +1,13 @@
+{
+  "name": "secure-vault",
+  "version": "1.0.0",
+  "description": "Secure shared vault for two people - Cloudflare Pages",
+  "scripts": {
+    "dev": "wrangler pages dev public --kv VAULT_KV",
+    "deploy": "wrangler pages deploy public",
+    "build": "echo 'No build step needed'"
+  },
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  }
+}
